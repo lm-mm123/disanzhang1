@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据可视化演示</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .demo {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        canvas {
+            border: 1px solid #ddd;
+            margin: 10px 0;
+        }
+        .controls {
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎯 数据可视化演示</h1>
+    
+    <div class="demo">
+        <h3>正弦曲线</h3>
+        <canvas id="sinChart" width="600" height="200"></canvas>
+        <div class="controls">
+            <label>频率: <input type="range" id="freq" min="1" max="5" value="1" step="0.1"> <span id="freqValue">1.0</span></label>
+        </div>
+    </div>
+
+    <div class="demo">
+        <h3>电影票房</h3>
+        <canvas id="movieChart" width="600" height="300"></canvas>
+    </div>
+
+    <script>
+        // 绘制正弦曲线
+        function drawSinChart() {
+            const canvas = document.getElementById('sinChart');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            // 坐标轴
+            ctx.strokeStyle = '#ccc';
+            ctx.beginPath();
+            ctx.moveTo(50, height/2);
+            ctx.lineTo(width-50, height/2);
+            ctx.stroke();
+            
+            // 正弦曲线
+            const frequency = parseFloat(document.getElementById('freq').value);
+            ctx.strokeStyle = '#ff6b6b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            
+            for (let x = 50; x < width-50; x++) {
+                const xVal = (x - width/2) * 0.05;
+                const yVal = Math.sin(frequency * xVal);
+                const y = height/2 - yVal * 50;
+                
+                if (x === 50) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+        }
+
+        // 绘制电影票房
+        function drawMovieChart() {
+            const canvas = document.getElementById('movieChart');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            const data = [48.57, 46.18, 42.05, 21.83, 17.03];
+            const names = ['哪吒', '流浪地球', '复联4', '外星人', '飞驰人生'];
+            
+            const barWidth = 50;
+            const maxValue = Math.max(...data);
+            const scale = (height - 100) / maxValue;
+            
+            data.forEach((value, index) => {
+                const x = 100 + index * 100;
+                const barHeight = value * scale;
+                const y = height - 50 - barHeight;
+                
+                ctx.fillStyle = `hsl(${index * 72}, 70%, 60%)`;
+                ctx.fillRect(x, y, barWidth, barHeight);
+                
+                ctx.fillStyle = '#333';
+                ctx.font = '12px Arial';
+                ctx.fillText(value.toFixed(1), x, y - 5);
+                ctx.fillText(names[index], x, height - 30);
+            });
+        }
+
+        // 事件监听
+        document.getElementById('freq').addEventListener('input', function() {
+            document.getElementById('freqValue').textContent = this.value;
+            drawSinChart();
+        });
+
+        // 初始化
+        window.addEventListener('load', function() {
+            drawSinChart();
+            drawMovieChart();
+        });
+    </script>
+    
+    <p><strong>提示：</strong>这个简化版本更容易在GitHub上预览。完整版本请使用GitHub Pages部署。</p>
+</body>
+</html>

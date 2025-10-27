@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据可视化互动平台 - 本地版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2d3748;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .chart-section {
+            margin: 30px 0;
+        }
+
+        .chart-section h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #4a5568;
+        }
+
+        .chart-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-item {
+            background: #f7fafc;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .chart-item h3 {
+            text-align: center;
+            margin-bottom: 15px;
+            color: #2d3748;
+        }
+
+        canvas {
+            width: 100%;
+            height: 300px;
+            border: 1px solid #e2e8f0;
+            border-radius: 5px;
+        }
+
+        .controls {
+            margin-top: 15px;
+            padding: 10px;
+            background: #edf2f7;
+            border-radius: 5px;
+        }
+
+        .controls label {
+            display: block;
+            margin: 5px 0;
+            font-weight: 500;
+        }
+
+        .loading {
+            text-align: center;
+            color: #718096;
+            font-style: italic;
+        }
+
+        .error {
+            color: #e53e3e;
+            text-align: center;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 数据可视化互动平台</h1>
+            <p>基于Python和JavaScript的交互式数据可视化（本地版）</p>
+        </header>
+
+        <div class="chart-section">
+            <h2>Python Matplotlib 风格可视化</h2>
+            <div class="chart-container">
+                <div class="chart-item">
+                    <h3>正弦曲线和余弦曲线</h3>
+                    <canvas id="sinCosChart"></canvas>
+                    <div class="controls">
+                        <label>频率: <input type="range" id="frequency" min="1" max="5" value="1" step="0.1"> <span id="freqValue">1.0</span></label>
+                        <label>振幅: <input type="range" id="amplitude" min="0.5" max="2" value="1" step="0.1"> <span id="ampValue">1.0</span></label>
+                    </div>
+                </div>
+                
+                <div class="chart-item">
+                    <h3>2019年内地电影票房排行榜</h3>
+                    <canvas id="movieChart"></canvas>
+                    <div class="controls">
+                        <button onclick="sortMovieChart('asc')">升序排序</button>
+                        <button onclick="sortMovieChart('desc')">降序排序</button>
+                        <button onclick="resetMovieChart()">原始顺序</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-section">
+            <h2>JavaScript 原生图表</h2>
+            <div class="chart-container">
+                <div class="chart-item">
+                    <h3>支付宝月账单报告</h3>
+                    <canvas id="alipayChart"></canvas>
+                    <div class="controls">
+                        <label>起始角度: <input type="range" id="startAngle" min="0" max="360" value="90"> <span id="angleValue">90°</span></label>
+                    </div>
+                </div>
+                
+                <div class="chart-item">
+                    <h3>汽车速度与制动距离关系</h3>
+                    <canvas id="speedChart"></canvas>
+                    <div class="controls">
+                        <label><input type="checkbox" id="showGrid" checked> 显示网格</label>
+                        <label>点大小: <input type="range" id="pointSize" min="2" max="10" value="5"> <span id="sizeValue">5</span></label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-section">
+            <h2>自定义数据输入</h2>
+            <div class="chart-item">
+                <h3>动态折线图</h3>
+                <canvas id="customChart"></canvas>
+                <div class="controls">
+                    <label>数据点数量: <input type="number" id="dataPoints" min="5" max="50" value="10"></label>
+                    <button onclick="generateCustomData()">生成随机数据</button>
+                    <button onclick="drawCustomChart()">绘制图表</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 简单的Canvas绘图函数
+        function drawSinCosChart() {
+            const canvas = document.getElementById('sinCosChart');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            // 清空画布
+            ctx.clearRect(0, 0, width, height);
+            
+            // 绘制坐标轴
+            ctx.strokeStyle = '#ccc';
+            ctx.lineWidth = 1;
+            
+            // x轴
+            ctx.beginPath();
+            ctx.moveTo(50, height/2);
+            ctx.lineTo(width-50, height/2);
+            ctx.stroke();
+            
+            // y轴
+            ctx.beginPath();
+            ctx.moveTo(width/2, 50);
+            ctx.lineTo(width/2, height-50);
+            ctx.stroke();
+            
+            const frequency = parseFloat(document.getElementById('frequency').value);
+            const amplitude = parseFloat(document.getElementById('amplitude').value);
+            
+            // 绘制正弦曲线
+            ctx.strokeStyle = '#ff6b6b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            
+            for (let x = 0; x < width; x++) {
+                const xVal = (x - width/2) * 0.05;
+                const yVal = amplitude * Math.sin(frequency * xVal);
+                const y = height/2 - yVal * 50;
+                
+                if (x === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+            
+            // 绘制余弦曲线
+            ctx.strokeStyle = '#4ecdc4';
+            ctx.beginPath();
+            
+            for (let x = 0; x < width; x++) {
+                const xVal = (x - width/2) * 0.05;
+                const yVal = amplitude * Math.cos(frequency * xVal);
+                const y = height/2 - yVal * 50;
+                
+                if (x === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+            
+            // 添加标签
+            ctx.fillStyle = '#333';
+            ctx.font = '12px Arial';
+            ctx.fillText('正弦曲线', width - 100, 30);
+            ctx.fillText('余弦曲线', width - 100, 50);
+        }
+
+        function drawMovieChart() {
+            const canvas = document.getElementById('movieChart');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            const movieData = [48.57, 46.18, 42.05, 21.83, 17.03, 16.70, 14.01, 13.84, 12.85, 11.38];
+            const movieNames = ['哪吒', '流浪地球', '复联4', '外星人', '飞驰人生', '烈火英雄', '蜘蛛侠', '速度激情', '扫毒2', '大黄蜂'];
+            
+            const barWidth = 30;
+            const maxValue = Math.max(...movieData);
+            const scale = (height - 100) / maxValue;
+            
+            // 绘制柱状图
+            movieData.forEach((value, index) => {
+                const x = 50 + index * 60;
+                const barHeight = value * scale;
+                const y = height - 50 - barHeight;
+                
+                // 柱状图颜色
+                ctx.fillStyle = `hsl(${index * 36}, 70%, 60%)`;
+                ctx.fillRect(x, y, barWidth, barHeight);
+                
+                // 数值标签
+                ctx.fillStyle = '#333';
+                ctx.font = '10px Arial';
+                ctx.fillText(value.toFixed(1), x, y - 5);
+                
+                // 电影名称
+                ctx.fillText(movieNames[index], x, height - 30);
+            });
+            
+            // 坐标轴
+            ctx.strokeStyle = '#ccc';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(40, 50);
+            ctx.lineTo(40, height - 50);
+            ctx.lineTo(width - 40, height - 50);
+            ctx.stroke();
+        }
+
+        function drawAlipayChart() {
+            const canvas = document.getElementById('alipayChart');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            const data = [800, 100, 1000, 200, 300, 200, 200, 200];
+            const labels = ['购物', '人情', '餐饮', '通信', '日用', '交通', '娱乐', '其他'];
+            const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57', '#ff9ff3', '#54a0ff', '#5f27cd'];
+            
+            const total = data.reduce((sum, value) => sum + value, 0);
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const radius = Math.min(width, height) / 3;
+            
+            let startAngle = parseFloat(document.getElementById('startAngle').value) * Math.PI / 180;
+            
+            data.forEach((value, index) => {
+                const sliceAngle = (value / total) * 2 * Math.PI;
+                
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, startAngle + sliceAngle);
+                ctx.closePath();
+                
+                ctx.fillStyle = colors[index];
+                ctx.fill();
+                
+                // 百分比标签
+                const angle = startAngle + sliceAngle / 2;
+                const labelX = centerX + Math.cos(angle) * (radius + 20);
+                const labelY = centerY + Math.sin(angle) * (radius + 20);
+                
+                ctx.fillStyle = '#333';
+                ctx.font = '12px Arial';
+                ctx.fillText(`${((value/total)*100).toFixed(1)}%`, labelX, labelY);
+                
+                startAngle += sliceAngle;
+            });
+        }
+
+        function drawSpeedChart() {
+            const canvas = document.getElementById('speedChart');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            const speeds = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+            const distances = [0.5, 2.0, 4.4, 7.9, 12.3, 17.7, 24.1, 31.5, 39.9, 49.2];
+            
+            const padding = 50;
+            const chartWidth = width - 2 * padding;
+            const chartHeight = height - 2 * padding;
+            
+            const maxSpeed = Math.max(...speeds);
+            const maxDistance = Math.max(...distances);
+            
+            const xScale = chartWidth / maxSpeed;
+            const yScale = chartHeight / maxDistance;
+            
+            // 绘制网格
+            if (document.getElementById('showGrid').checked) {
+                ctx.strokeStyle = '#f0f0f0';
+                ctx.lineWidth = 1;
+                
+                // 水平网格线
+                for (let i = 0; i <= 5; i++) {
+                    const y = padding + i * (chartHeight / 5);
+                    ctx.beginPath();
+                    ctx.moveTo(padding, y);
+                    ctx.lineTo(width - padding, y);
+                    ctx.stroke();
+                }
+                
+                // 垂直网格线
+                for (let i = 0; i <= 5; i++) {
+                    const x = padding + i * (chartWidth / 5);
+                    ctx.beginPath();
+                    ctx.moveTo(x, padding);
+                    ctx.lineTo(x, height - padding);
+                    ctx.stroke();
+                }
+            }
+            
+            // 绘制坐标轴
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(padding, padding);
+            ctx.lineTo(padding, height - padding);
+            ctx.lineTo(width - padding, height - padding);
+            ctx.stroke();
+            
+            // 绘制散点
+            const pointSize = parseInt(document.getElementById('pointSize').value);
+            
+            speeds.forEach((speed, index) => {
+                const x = padding + speed * xScale;
+                const y = height - padding - distances[index] * yScale;
+                
+                ctx.fillStyle = '#ff6b6b';
+                ctx.beginPath();
+                ctx.arc(x, y, pointSize, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                // 数据标签
+                ctx.fillStyle = '#333';
+                ctx.font = '10px Arial';
+                ctx.fillText(`${speed}km/h`, x - 15, y - pointSize - 5);
+            });
+            
+            // 坐标轴标签
+            ctx.fillStyle = '#333';
+            ctx.font = '14px Arial';
+            ctx.fillText('速度 (km/h)', width / 2, height - 10);
+            ctx.save();
+            ctx.translate(20, height / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText('制动距离 (m)', 0, 0);
+            ctx.restore();
+        }
+
+        function drawCustomChart() {
+            const canvas = document.getElementById('customChart');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            const dataPoints = parseInt(document.getElementById('dataPoints').value);
+            const data = window.customData || generateRandomData(dataPoints);
+            
+            const padding = 50;
+            const chartWidth = width - 2 * padding;
+            const chartHeight = height - 2 * padding;
+            
+            const maxValue = Math.max(...data);
+            const xStep = chartWidth / (data.length - 1);
+            const yScale = chartHeight / maxValue;
+            
+            // 绘制折线
+            ctx.strokeStyle = '#4ecdc4';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            
+            data.forEach((value, index) => {
+                const x = padding + index * xStep;
+                const y = height - padding - value * yScale;
+                
+                if (index === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            });
+            ctx.stroke();
+            
+            // 绘制数据点
+            data.forEach((value, index) => {
+                const x = padding + index * xStep;
+                const y = height - padding - value * yScale;
+                
+                ctx.fillStyle = '#ff6b6b';
+                ctx.beginPath();
+                ctx.arc(x, y, 5, 0, 2 * Math.PI);
+                ctx.fill();
+            });
+            
+            // 坐标轴
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(padding, padding);
+            ctx.lineTo(padding, height - padding);
+            ctx.lineTo(width - padding, height - padding);
+            ctx.stroke();
+        }
+
+        function generateRandomData(count) {
+            const data = [];
+            let current = 50;
+            
+            for (let i = 0; i < count; i++) {
+                current += (Math.random() - 0.5) * 20;
+                data.push(Math.max(10, Math.min(100, current)));
+            }
+            
+            window.customData = data;
+            return data;
+        }
+
+        function generateCustomData() {
+            const dataPoints = parseInt(document.getElementById('dataPoints').value);
+            window.customData = generateRandomData(dataPoints);
+            drawCustomChart();
+        }
+
+        function sortMovieChart(order) {
+            // 简单的排序逻辑 - 在实际应用中会重新绘制图表
+            alert(`已按${order === 'asc' ? '升序' : '降序'}排序`);
+            drawMovieChart();
+        }
+
+        function resetMovieChart() {
+            drawMovieChart();
+        }
+
+        // 初始化事件监听
+        document.getElementById('frequency').addEventListener('input', function() {
+            document.getElementById('freqValue').textContent = this.value;
+            drawSinCosChart();
+        });
+
+        document.getElementById('amplitude').addEventListener('input', function() {
+            document.getElementById('ampValue').textContent = this.value;
+            drawSinCosChart();
+        });
+
+        document.getElementById('startAngle').addEventListener('input', function() {
+            document.getElementById('angleValue').textContent = this.value + '°';
+            drawAlipayChart();
+        });
+
+        document.getElementById('pointSize').addEventListener('input', function() {
+            document.getElementById('sizeValue').textContent = this.value;
+            drawSpeedChart();
+        });
+
+        document.getElementById('showGrid').addEventListener('change', drawSpeedChart);
+
+        // 页面加载时绘制所有图表
+        window.addEventListener('load', function() {
+            drawSinCosChart();
+            drawMovieChart();
+            drawAlipayChart();
+            drawSpeedChart();
+            generateCustomData();
+        });
+
+        // 窗口大小变化时重新绘制
+        window.addEventListener('resize', function() {
+            setTimeout(() => {
+                drawSinCosChart();
+                drawMovieChart();
+                drawAlipayChart();
+                drawSpeedChart();
+                drawCustomChart();
+            }, 100);
+        });
+    </script>
+</body>
+</html>
